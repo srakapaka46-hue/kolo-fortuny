@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Koło Fortuny ❤️</title>
+
+<style>
+    * {
+        box-sizing: border-box;
+    }
+
+    body {
+        margin: 0;
+        min-height: 100vh;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        font-family: Arial, sans-serif;
+        color: white;
+        background:
+            radial-gradient(circle at top, #ff8fcf, transparent 40%),
+            linear-gradient(135deg, #6c2cff, #d62976, #ff7b54);
+        overflow: hidden;
+    }
+
+    .hearts {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        overflow: hidden;
+    }
+
+    .heart {
+        position: absolute;
+        bottom: -30px;
+        animation: fly 7s linear infinite;
+        opacity: 0.7;
+        font-size: 25px;
+    }
+
+    @keyframes fly {
+        0% {
+            transform: translateY(0) rotate(0deg);
+            opacity: 0;
+        }
+        15% {
+            opacity: 0.8;
+        }
+        100% {
+            transform: translateY(-110vh) rotate(360deg);
+            opacity: 0;
+        }
+    }
+
+    .container {
+        width: min(95vw, 600px);
+        text-align: center;
+        padding: 25px;
+        background: rgba(255,255,255,0.13);
+        backdrop-filter: blur(15px);
+        border: 1px solid rgba(255,255,255,0.25);
+        border-radius: 30px;
+        box-shadow: 0 20px 60px rgba(0,0,0,0.25);
+    }
+
+    h1 {
+        margin: 5px 0 8px;
+        font-size: clamp(26px, 6vw, 40px);
+    }
+
+    p {
+        margin-top: 0;
+        opacity: 0.9;
+    }
+
+    .wheel-container {
+        position: relative;
+        width: min(82vw, 430px);
+        height: min(82vw, 430px);
+        margin: 25px auto;
+    }
+
+    canvas {
+        width: 100%;
+        height: 100%;
+        border-radius: 50%;
+        box-shadow:
+            0 0 0 8px white,
+            0 0 0 12px rgba(0,0,0,0.15),
+            0 15px 40px rgba(0,0,0,0.35);
+    }
+
+    .pointer {
+        position: absolute;
+        top: -18px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 0;
+        height: 0;
+        border-left: 22px solid transparent;
+        border-right: 22px solid transparent;
+        border-top: 45px solid white;
+        filter: drop-shadow(0 4px 3px rgba(0,0,0,0.35));
+        z-index: 5;
+    }
+
+    button {
+        border: none;
+        padding: 16px 40px;
+        border-radius: 50px;
+        background: white;
+        color: #d62976;
+        font-size: 20px;
+        font-weight: bold;
+        cursor: pointer;
+        box-shadow: 0 8px 20px rgba(0,0,0,0.25);
+        transition: 0.2s;
+    }
+
+    button:hover {
+        transform: scale(1.06);
+    }
+
+    button:active {
+        transform: scale(0.96);
+    }
+
+    button:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+    }
+
+    #result {
+        min-height: 35px;
+        margin-top: 20px;
+        font-size: 24px;
+        font-weight: bold;
+    }
+
+    .popup {
+        display: none;
+        position: fixed;
+        inset: 0;
+        background: rgba(0,0,0,0.55);
+        justify-content: center;
+        align-items: center;
+        z-index: 20;
+    }
+
+    .popup-box {
+        width: min(90vw, 450px);
+        padding: 35px 25px;
+        text-align: center;
+        border-radius: 30px;
+        background: linear-gradient(135deg, #ff8fcf, #9c4dff);
+        box-shadow: 0 20px 70px rgba(0,0,0,0.4);
+        animation: pop 0.5s ease;
+    }
+
+    .popup-box h2 {
+        font-size: 34px;
+        margin: 0 0 15px;
+    }
+
+    .popup-box .time {
+        font-size: 60px;
+        font-weight: 900;
+        margin: 15px 0;
+    }
+
+    @keyframes pop {
+        from {
+            transform: scale(0.5);
+            opacity: 0;
+        }
+        to {
+            transform: scale(1);
+            opacity: 1;
+        }
+    }
+</style>
+</head>
+
+<body>
+
+<div class="hearts" id="hearts"></div>
+
+<div class="container">
+    <h1>🌙 O której dzisiaj idziesz spać?</h1>
+    <p>Zakreć kołem i zobacz, co wylosujesz! 🎡</p>
+
+    <div class="wheel-container">
+        <div class="pointer"></div>
+        <canvas id="wheel" width="600" height="600"></canvas>
+    </div>
+
+    <button id="spin">🎡 ZAKRĘĆ KOŁEM</button>
+
+    <div id="result"></div>
+</div>
+
+<div class="popup" id="popup">
+    <div class="popup-box">
+        <h2>🎉 Wylosowano!</h2>
+        <div class="time">03:00</div>
+        <p>Wygląda na to, że dzisiaj śpisz o 3 w nocy 😂❤️</p>
+        <button onclick="closePopup()">Dobra 😭</button>
+    </div>
+</div>
+
+<script>
+const canvas = document.getElementById("wheel");
+const ctx = canvas.getContext("2d");
+const spinButton = document.getElementById("spin");
+
+const options = [
+    "22:00",
+    "23:00",
+    "00:00",
+    "01:00",
+    "02:00",
+    "03:00",
+    "O której chcesz ❤️",
+    "21:30"
+];
+
+const colors = [
+    "#ff4f81",
+    "#ff9f43",
+    "#ffd166",
+    "#06d6a0",
+    "#4cc9f0",
+    "#8a5cf6",
+    "#f72585",
+    "#ff6b6b"
+];
+
+let rotation = 0;
+let spinning = false;
+
+function drawWheel() {
+    const center = canvas.width / 2;
+    const radius = canvas.width / 2;
+    const slice = (Math.PI * 2) / options.length;
+
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    for (let i = 0; i < options.length; i++) {
+        const start = rotation + i * slice;
+        const end = start + slice;
+
+        ctx.beginPath();
+        ctx.moveTo(center, center);
+        ctx.arc(center, center, radius, start, end);
+        ctx.closePath();
+
+        ctx.fillStyle = colors[i];
+        ctx.fill();
+
+        ctx.strokeStyle = "white";
+        ctx.lineWidth = 5;
+        ctx.stroke();
+
+        ctx.save();
+
+        ctx.translate(center, center);
+        ctx.rotate(start + slice / 2);
+
+        ctx.textAlign = "right";
+        ctx.fillStyle = "white";
+        ctx.font = "bold 28px Arial";
+        ctx.shadowColor = "rgba(0,0,0,0.35)";
+        ctx.shadowBlur = 4;
+
+        ctx.fillText(options[i], radius - 30, 10);
+
+        ctx.restore();
+    }
+
+    // środek koła
+    ctx.beginPath();
+    ctx.arc(center, center, 38, 0, Math.PI * 2);
+    ctx.fillStyle = "white";
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.arc(center, center, 27, 0, Math.PI * 2);
+    ctx.fillStyle = "#ff4f81";
+    ctx.fill();
+
+    ctx.font = "24px Arial";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("❤️", center, center);
+}
+
+drawWheel();
+
+spinButton.addEventListener("click", () => {
+    if (spinning) return;
+
+    spinning = true;
+    spinButton.disabled = true;
+    document.getElementById("result").textContent = "";
+
+    /*
+       Koło robi kilka obrotów.
+       Końcowy kąt jest specjalnie ustawiony tak,
+       żeby wskaźnik zatrzymał się na 03:00.
+    */
+
+    const slice = (Math.PI * 2) / options.length;
+
+    // 03:00 ma indeks 5
+    const targetIndex = 5;
+
+    // środek wybranego pola
+    const targetAngle =
+        -(targetIndex * slice + slice / 2) + Math.PI / 2;
+
+    const extraSpins = 7 * Math.PI * 2;
+
+    const startRotation = rotation;
+    const finalRotation =
+        startRotation + extraSpins + targetAngle - startRotation;
+
+    const duration = 5000;
+    const startTime = performance.now();
+
+    function animate(time) {
+        const elapsed = time - startTime;
+        const progress = Math.min(elapsed / duration, 1);
+
+        // efekt mocnego hamowania
+        const eased = 1 - Math.pow(1 - progress, 4);
+
+        rotation =
+            startRotation +
+            (finalRotation - startRotation) * eased;
+
+        drawWheel();
+
+        if (progress < 1) {
+            requestAnimationFrame(animate);
+        } else {
+            rotation = finalRotation;
+            drawWheel();
+
+            setTimeout(() => {
+                document.getElementById("result").textContent =
+                    "🌙 Wyszło... 03:00 😭";
+
+                document.getElementById("popup").style.display = "flex";
+
+                spinning = false;
+                spinButton.disabled = false;
+            }, 400);
+        }
+    }
+
+    requestAnimationFrame(animate);
+});
+
+function closePopup() {
+    document.getElementById("popup").style.display = "none";
+}
+
+// latające serduszka
+const heartContainer = document.getElementById("hearts");
+
+setInterval(() => {
+    const heart = document.createElement("div");
+
+    heart.className = "heart";
+    heart.textContent = ["❤️", "💕", "💗", "💜", "✨"][Math.floor(Math.random() * 5)];
+
+    heart.style.left = Math.random() * 100 + "%";
+    heart.style.animationDuration = (5 + Math.random() * 5) + "s";
+    heart.style.fontSize = (15 + Math.random() * 25) + "px";
+
+    heartContainer.appendChild(heart);
+
+    setTimeout(() => {
+        heart.remove();
+    }, 10000);
+
+}, 500);
+</script>
+
+</body>
+</html>
